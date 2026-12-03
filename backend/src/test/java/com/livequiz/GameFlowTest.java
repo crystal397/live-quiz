@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -199,5 +201,29 @@ class GameFlowTest {
         String code = JsonPath.read(game, "$.code");
         long version = ((Number) JsonPath.read(body(get("/api/g/" + code + "/state")), "$.version")).longValue();
         mvc.perform(get("/api/g/" + code + "/state").param("v", String.valueOf(version))).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void 장면별_음악을_올리면_큰_화면에_주소가_나온다() throws Exception {
+        String token = token();
+        int quizId = newQuiz(token);
+        mvc.perform(multipart("/api/admin/quizzes/" + quizId + "/music/podium")
+                        .file(new MockMultipartFile("file", "x.mp3", "audio/mpeg", "<svg/>".getBytes()))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+        byte[] ogg = {'O', 'g', 'g', 'S', 0, 2, 0, 0, 0, 0, 0, 0};
+        String detail = mvc.perform(multipart("/api/admin/quizzes/" + quizId + "/music/podium")
+                        .file(new MockMultipartFile("file", "win.ogg", "audio/ogg", ogg))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String url = JsonPath.read(detail, "$.music.podium");
+        assertThat(url).endsWith(".ogg");
+
+        String game = body(admin(post("/api/admin/quizzes/" + quizId + "/games"), token));
+        String code = JsonPath.read(game, "$.code");
+        mvc.perform(get("/api/g/" + code + "/screen"))
+                .andExpect(jsonPath("$.music.podium").value(url))
+                .andExpect(jsonPath("$.music.lobby").doesNotExist());
+        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(content().contentType("audio/ogg"));
     }
 }

@@ -1,8 +1,11 @@
 package com.livequiz.web;
 
+import com.livequiz.domain.MusicScene;
 import com.livequiz.domain.Phase;
+import com.livequiz.domain.Quiz;
 import com.livequiz.domain.QuestionType;
 import com.livequiz.domain.QuizQuestion;
+import com.livequiz.service.FileStorage;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,6 +17,14 @@ import java.util.List;
 public final class Dto {
 
     private Dto() {
+    }
+
+    /** 장면별로 올린 음악 파일 주소. null 이면 큰 화면이 기본 곡을 튼다. */
+    public record Music(String lobby, String question, String podium) {
+        public static Music of(Quiz q) {
+            return new Music(FileStorage.url(q.getMusic(MusicScene.LOBBY)), FileStorage.url(q.getMusic(MusicScene.QUESTION)),
+                    FileStorage.url(q.getMusic(MusicScene.PODIUM)));
+        }
     }
 
     // ---------- 관리자: 퀴즈 편집
@@ -35,7 +46,7 @@ public final class Dto {
     }
 
     public record QuizDetail(long id, String title, String backgroundUrl, List<QuestionView> questions,
-                             List<GameSummary> games) {
+                             List<GameSummary> games, Music music) {
     }
 
     public record TitleRequest(@NotBlank @Size(max = 200) String title) {
@@ -103,7 +114,8 @@ public final class Dto {
                               int questionIndex, int questionCount, PlayQuestion question,
                               Long opensAt, Long closesAt,
                               int playerCount, List<String> nicknames, int answeredCount,
-                              List<Integer> counts, List<Integer> correctIndexes, List<RankRow> leaderboard) {
+                              List<Integer> counts, List<Integer> correctIndexes, List<RankRow> leaderboard,
+                              Music music) {
     }
 
     // ---------- 관리자: 게임 진행

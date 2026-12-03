@@ -29,7 +29,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<Map<String, String>> tooLarge(MaxUploadSizeExceededException e) {
-        return body(HttpStatus.CONTENT_TOO_LARGE, "이미지는 10MB 이하만 올릴 수 있어요.");
+        return body(HttpStatus.CONTENT_TOO_LARGE, "파일이 너무 커요. 이미지는 10MB, 음악은 20MB까지 올릴 수 있어요.");
     }
 
     @ExceptionHandler(Exception.class)

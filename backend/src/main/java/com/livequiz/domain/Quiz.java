@@ -25,6 +25,16 @@ public class Quiz {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    /** 장면별로 올린 음악 파일 이름. null 이면 기본 곡. */
+    @Column(name = "music_lobby", length = 100)
+    private String musicLobby;
+
+    @Column(name = "music_question", length = 100)
+    private String musicQuestion;
+
+    @Column(name = "music_podium", length = 100)
+    private String musicPodium;
+
     protected Quiz() {
     }
 
@@ -39,4 +49,20 @@ public class Quiz {
     public String getBackgroundImage() { return backgroundImage; }
     public void setBackgroundImage(String backgroundImage) { this.backgroundImage = backgroundImage; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public String getMusic(MusicScene scene) {
+        return switch (scene) {
+            case LOBBY -> musicLobby;
+            case QUESTION -> musicQuestion;
+            case PODIUM -> musicPodium;
+        };
+    }
+
+    public void setMusic(MusicScene scene, String file) {
+        switch (scene) {
+            case LOBBY -> musicLobby = file;
+            case QUESTION -> musicQuestion = file;
+            case PODIUM -> musicPodium = file;
+        }
+    }
 }

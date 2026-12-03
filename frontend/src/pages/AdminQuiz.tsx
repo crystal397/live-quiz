@@ -4,7 +4,9 @@ import {
   adminApi, PHASE_LABEL, TYPE_LABEL,
   type OptionView, type QuestionRequest, type QuestionType, type QuestionView, type QuizDetail,
 } from '../api'
+import { MusicSlots } from '../components/SoundControl'
 import { optionStyle } from '../hooks'
+import { DEFAULT_MUSIC } from '../music'
 
 /** 연말 행사용 예시 문제. 버튼 한 번으로 넣고, 회사 이야기로 바꿔 쓰면 된다. */
 const TEMPLATE: QuestionRequest[] = [
@@ -267,6 +269,16 @@ function Settings({ quiz, run }: { quiz: QuizDetail; run: Run }) {
           {quiz.backgroundUrl && <button className="btn ghost" onClick={() => run(() => adminApi.clearBackground(quiz.id))}>배경 지우기</button>}
         </div>
       </div>
+
+      <MusicSlots
+        slots={[
+          { scene: 'lobby', label: '입장 화면', hint: 'QR·닉네임이 모일 때', uploaded: quiz.music.lobby, fallback: DEFAULT_MUSIC.lobby },
+          { scene: 'question', label: '문제 풀이', hint: '보기가 열려 있는 동안', uploaded: quiz.music.question, fallback: DEFAULT_MUSIC.question },
+          { scene: 'podium', label: '최종 결과(시상대)', hint: '드럼롤 뒤에', uploaded: quiz.music.podium, fallback: DEFAULT_MUSIC.podium },
+        ]}
+        onUpload={(scene, file) => run(() => adminApi.uploadMusic(quiz.id, scene, file))}
+        onClear={(scene) => run(() => adminApi.clearMusic(quiz.id, scene))}
+      />
 
       <div className="panel stack">
         <b>퀴즈 삭제</b>

@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { adminApi, adminToken, ApiError, publicApi, type RankRow, type ScreenState } from '../api'
 import { Backdrop } from '../components/Backdrop'
+import { SoundControl } from '../components/SoundControl'
+import { track } from '../music'
+import { sound } from '../sound'
 import { joinUrl, optionStyle, usePolling, useServerNow } from '../hooks'
 
 /**
@@ -29,6 +32,7 @@ export function Screen() {
 
   usePolling(load, 1000)
   const now = useServerNow(screen?.serverTime)
+  useQuizSound(screen, now)
 
   useEffect(() => {
     const t = window.setTimeout(() => setShowHelp(false), 6000)
@@ -73,10 +77,78 @@ export function Screen() {
   return (
     <Backdrop url={screen.backgroundUrl} className="present">
       <Stage screen={screen} now={now} />
-      {showHelp && <div className="help">→ / 스페이스 다음 · F 전체화면 · ? 도움말</div>}
+      <SoundControl />
+      {showHelp && <div className="help">→ / 스페이스 다음 · F 전체화면 · M 음소거 · ? 도움말</div>}
       {toast && <div className="toast">{toast}</div>}
     </Backdrop>
   )
+}
+
+/**
+ * 장면에 맞는 소리. 화면을 처음 열었을 때는 효과음을 내지 않고, 단계가 "바뀌는" 순간에만 낸다.
+ * - 입장: 입장 음악 / 준비 카운트다운: 째깍 / 보기 열림: 시작음 + 문제 음악 / 마지막 5초: 째깍
+ * - 정답 공개: 차임 / 순위: 드럼롤 / 최종 결과: 드럼롤 뒤 시상대 음악
+ */
+function useQuizSound(s: ScreenState | null, now: number) {
+  const phaseKey = s ? `${s.phase}:${s.questionIndex}` : null
+  const previous = useRef<string | null>(null)
+  const finishedAt = useRef(0)
+  const lastTick = useRef('')
+
+  // 1. 단계가 바뀔 때 효과음
+  useEffect(() => {
+    if (!phaseKey) return
+    const before = previous.current
+    previous.current = phaseKey
+    if (before === null || before === phaseKey) return
+    const phase = phaseKey.split(':')[0]
+    if (phase === 'REVEAL') sound.sfx('reveal')
+    else if (phase === 'LEADERBOARD') sound.sfx('drumroll')
+    else if (phase === 'FINISHED') {
+      sound.sfx('drumroll')
+      finishedAt.current = Date.now()
+    }
+  }, [phaseKey])
+
+  // 2. 카운트다운·마지막 5초 째깍, 보기가 열릴 때 시작음
+  let tick = ''
+  if (s?.phase === 'QUESTION' && s.opensAt && s.closesAt) {
+    if (now < s.opensAt) tick = `ready${Math.ceil((s.opensAt - now) / 1000)}`
+    else if (now < s.closesAt) {
+      const left = Math.ceil((s.closesAt - now) / 1000)
+      tick = left <= 5 ? `last${left}` : 'open'
+    }
+    tick = `${s.questionIndex}:${tick}`
+  }
+  useEffect(() => {
+    const before = lastTick.current
+    lastTick.current = tick
+    if (!before || !tick || before === tick || tick.endsWith(':')) return
+    if (tick.includes('ready')) sound.sfx('tick')
+    else if (before.includes('ready')) sound.sfx('go')
+    else if (tick.includes('last')) sound.sfx('tick')
+  }, [tick])
+
+  // 3. 배경 음악
+  const opened = !!(s?.opensAt && now >= s.opensAt)
+  const closed = !!(s?.closesAt && now >= s.closesAt)
+  const phase = s?.phase
+  const { lobby, question, podium } = s?.music ?? { lobby: null, question: null, podium: null }
+  useEffect(() => {
+    let want = null
+    let delay = 0
+    if (phase === 'LOBBY') want = track('lobby', lobby)
+    else if (phase === 'QUESTION' && opened && !closed) want = track('question', question)
+    else if (phase === 'FINISHED') {
+      want = track('podium', podium)
+      delay = Math.max(0, 1600 - (Date.now() - finishedAt.current)) // 드럼롤이 끝난 뒤
+    }
+    const t = window.setTimeout(() => sound.playMusic(want), delay)
+    return () => window.clearTimeout(t)
+  }, [phase, opened, closed, lobby, question, podium])
+
+  // 화면을 떠나면 음악을 끈다
+  useEffect(() => () => sound.playMusic(null), [])
 }
 
 function Stage({ screen: s, now }: { screen: ScreenState; now: number }) {

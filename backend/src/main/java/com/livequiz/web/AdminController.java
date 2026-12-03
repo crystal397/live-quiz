@@ -1,6 +1,7 @@
 package com.livequiz.web;
 
 import com.livequiz.config.AdminAuth;
+import com.livequiz.domain.MusicScene;
 import com.livequiz.service.GameService;
 import com.livequiz.service.QuizService;
 import com.livequiz.web.Dto.AdminGame;
@@ -92,6 +93,24 @@ public class AdminController {
     @DeleteMapping("/quizzes/{id}/background")
     public QuizDetail clearBackground(@PathVariable long id) {
         return quizzes.clearBackground(id);
+    }
+
+    @PostMapping(path = "/quizzes/{id}/music/{scene}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public QuizDetail music(@PathVariable long id, @PathVariable String scene, @RequestParam("file") MultipartFile file) {
+        return quizzes.setMusic(id, scene(scene), file);
+    }
+
+    @DeleteMapping("/quizzes/{id}/music/{scene}")
+    public QuizDetail clearMusic(@PathVariable long id, @PathVariable String scene) {
+        return quizzes.clearMusic(id, scene(scene));
+    }
+
+    private static MusicScene scene(String value) {
+        try {
+            return MusicScene.valueOf(value.toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw ApiException.notFound("음악 장면");
+        }
     }
 
     @PostMapping("/quizzes/{id}/questions")

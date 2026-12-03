@@ -12,8 +12,10 @@ export interface OptionView { label: string; correct: boolean }
 export interface QuestionView { id: number; type: QuestionType; title: string; timeLimit: number; options: OptionView[] }
 export interface QuizSummary { id: number; title: string; backgroundUrl: string | null; questionCount: number; createdAt: string }
 export interface GameSummary { id: number; code: string; phase: Phase; playerCount: number; createdAt: string }
+/** 장면별로 올린 음악 파일 주소. null 이면 기본 곡. */
+export interface Music { lobby: string | null; question: string | null; podium: string | null }
 export interface QuizDetail {
-  id: number; title: string; backgroundUrl: string | null; questions: QuestionView[]; games: GameSummary[]
+  id: number; title: string; backgroundUrl: string | null; questions: QuestionView[]; games: GameSummary[]; music: Music
 }
 export interface QuestionRequest { type: QuestionType; title: string; timeLimit: number; options: OptionView[] }
 
@@ -58,6 +60,7 @@ export interface ScreenState {
   counts: number[] | null
   correctIndexes: number[] | null
   leaderboard: RankRow[] | null
+  music: Music
 }
 
 export interface PlayerRow { id: number; nickname: string; score: number; rank: number; joinedAt: string }
@@ -145,6 +148,12 @@ export const adminApi = {
     return admin<QuizDetail>('POST', `/api/admin/quizzes/${id}/background`, form)
   },
   clearBackground: (id: number) => admin<QuizDetail>('DELETE', `/api/admin/quizzes/${id}/background`),
+  uploadMusic: (id: number, scene: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return admin<QuizDetail>('POST', `/api/admin/quizzes/${id}/music/${scene}`, form)
+  },
+  clearMusic: (id: number, scene: string) => admin<QuizDetail>('DELETE', `/api/admin/quizzes/${id}/music/${scene}`),
   addQuestion: (quizId: number, q: QuestionRequest) => admin<QuestionView>('POST', `/api/admin/quizzes/${quizId}/questions`, q),
   updateQuestion: (questionId: number, q: QuestionRequest) => admin<QuestionView>('PUT', `/api/admin/questions/${questionId}`, q),
   deleteQuestion: (questionId: number) => admin<QuizDetail>('DELETE', `/api/admin/questions/${questionId}`),

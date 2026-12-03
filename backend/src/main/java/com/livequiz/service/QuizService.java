@@ -1,6 +1,7 @@
 package com.livequiz.service;
 
 import com.livequiz.domain.GameRepository;
+import com.livequiz.domain.MusicScene;
 import com.livequiz.domain.Phase;
 import com.livequiz.domain.PlayerRepository;
 import com.livequiz.domain.QuestionType;
@@ -11,6 +12,7 @@ import com.livequiz.domain.QuizQuestionRepository;
 import com.livequiz.domain.QuizRepository;
 import com.livequiz.web.ApiException;
 import com.livequiz.web.Dto.GameSummary;
+import com.livequiz.web.Dto.Music;
 import com.livequiz.web.Dto.OptionRequest;
 import com.livequiz.web.Dto.QuestionRequest;
 import com.livequiz.web.Dto.QuestionView;
@@ -69,7 +71,7 @@ public class QuizService {
         List<GameSummary> gs = games.findByQuizIdOrderByCreatedAtDesc(quizId).stream()
                 .map(g -> new GameSummary(g.getId(), g.getCode(), g.getPhase(), players.countByGameId(g.getId()), g.getCreatedAt()))
                 .toList();
-        return new QuizDetail(quiz.getId(), quiz.getTitle(), FileStorage.url(quiz.getBackgroundImage()), qs, gs);
+        return new QuizDetail(quiz.getId(), quiz.getTitle(), FileStorage.url(quiz.getBackgroundImage()), qs, gs, Music.of(quiz));
     }
 
     public QuizDetail rename(long quizId, String title) {
@@ -80,9 +82,27 @@ public class QuizService {
     public void delete(long quizId) {
         Quiz quiz = quiz(quizId);
         String background = quiz.getBackgroundImage();
+        List<String> music = java.util.Arrays.stream(MusicScene.values()).map(quiz::getMusic).toList();
         quizzes.delete(quiz); // 문제·게임·참가자·답은 DB 의 ON DELETE CASCADE 로 함께 지워진다
         quizzes.flush();
         files.delete(background);
+        music.forEach(files::delete);
+    }
+
+    /** 장면별 배경 음악 파일 올리기 (기본 곡 대신 재생). */
+    public QuizDetail setMusic(long quizId, MusicScene scene, MultipartFile file) {
+        Quiz quiz = quiz(quizId);
+        String old = quiz.getMusic(scene);
+        quiz.setMusic(scene, files.saveAudio(file));
+        files.delete(old);
+        return detail(quizId);
+    }
+
+    public QuizDetail clearMusic(long quizId, MusicScene scene) {
+        Quiz quiz = quiz(quizId);
+        files.delete(quiz.getMusic(scene));
+        quiz.setMusic(scene, null);
+        return detail(quizId);
     }
 
     public QuizDetail setBackground(long quizId, MultipartFile file) {

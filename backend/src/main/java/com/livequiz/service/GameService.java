@@ -21,6 +21,7 @@ import com.livequiz.web.Dto.GameSummary;
 import com.livequiz.web.Dto.JoinRequest;
 import com.livequiz.web.Dto.JoinResponse;
 import com.livequiz.web.Dto.Me;
+import com.livequiz.web.Dto.Music;
 import com.livequiz.web.Dto.MyAnswer;
 import com.livequiz.web.Dto.PlayQuestion;
 import com.livequiz.web.Dto.PlayerRow;
@@ -374,7 +375,7 @@ public class GameService {
         return new ScreenState(g.getId(), live.version(g.getId()), System.currentTimeMillis(), g.getCode(), phase,
                 quiz.getTitle(), FileStorage.url(quiz.getBackgroundImage()), g.getQuestionIndex(), count,
                 q.map(PlayQuestion::of).orElse(null), epoch(g.getOpensAt()), epoch(g.getClosesAt()),
-                all.size(), nicknames, answered, counts, correct, leaderboard);
+                all.size(), nicknames, answered, counts, correct, leaderboard, Music.of(quiz));
     }
 
     /**
