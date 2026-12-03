@@ -70,6 +70,22 @@ npm install
 npm run dev
 ```
 
+### 휴대폰으로 QR 테스트하기 (Docker 없이)
+
+개발 서버는 이 PC 안에서만 열리므로, 휴대폰으로 QR을 찍어 보려면 빌드한 화면을 띄우고 Cloudflare 터널을 연결합니다.
+[cloudflared](https://github.com/cloudflare/cloudflared/releases) 실행 파일 하나만 있으면 되고 설치는 필요 없습니다.
+
+```bash
+cd frontend
+npm run build
+npx vite preview                                   # http://localhost:5173 (빌드 결과 + /api 전달)
+cloudflared tunnel --url http://localhost:5173     # 다른 터미널. https://○○○.trycloudflare.com 주소가 나옴
+```
+
+PC 에서 터널 주소의 `/admin` 으로 들어가 큰 화면을 열면 QR 이 그 주소로 만들어집니다.
+live-poll 과 live-quiz 를 동시에 띄울 때는 한쪽 백엔드를 다른 포트로 바꾸고 화면 서버에 알려 줍니다:
+`./gradlew bootRun --args="--spring.profiles.active=local --server.port=8081"` + `API_PORT=8081 npx vite preview --port 5174`.
+
 ## 테스트
 
 ```bash
