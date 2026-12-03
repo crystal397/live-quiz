@@ -1,0 +1,42 @@
+# 실행: docker compose up -d --build   →   http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: livequiz
+      POSTGRES_USER: livequiz
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-livequiz}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U livequiz -d livequiz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/livequiz
+      DB_USER: livequiz
+      DB_PASSWORD: ${DB_PASSWORD:-livequiz}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?.env 파일에 ADMIN_PASSWORD 를 지정하세요}
+    volumes:
+      - uploads:/data/uploads
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  uploads:
